@@ -28,6 +28,13 @@
         <p class="mt-2">Phone: {{ $business->websiteSections->where('section_type', 'contact')->first()->content['phone'] ?? '' }}</p>
         <p>Address: {{ $business->websiteSections->where('section_type', 'contact')->first()->content['address'] ?? '' }}</p>
 
+        @if(!empty($business->social_links))
+            <h2 class="text-2xl font-bold mt-8">Links</h2>
+            @foreach($business->social_links as $name => $url)
+                <p class="mt-2"><a href="{{ $url }}" target="_blank" class="text-blue-600 underline">{{ ucfirst($name) }}</a></p>
+            @endforeach
+        @endif
+
         @if($business->sources->where('type', 'photo')->count())
             <h2 class="text-2xl font-bold mt-8">Photos</h2>
             <div class="grid grid-cols-2 gap-4 mt-4">
