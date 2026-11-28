@@ -36,7 +36,7 @@ class WebsiteGeneratorService
 
         $prompt = "You are building a website for a real business. Use ONLY the facts below. Never invent a phone number, price, address, or opening hours. If a fact is missing, leave it blank and list it in missing_facts. Return ONLY valid JSON, no other text.\n\nFACTS:\n{$facts}\n\nJSON format:\n{\"hero\": {\"heading\": \"\", \"subheading\": \"\"}, \"about\": \"\", \"services\": [{\"name\": \"\", \"description\": \"\"}], \"pricing\": [{\"item\": \"\", \"price\": \"\"}], \"contact\": {\"phone\": \"\", \"address\": \"\"}, \"missing_facts\": []}";
 
-        $models = ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile'];
+        $models = ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
         $lastError = 'AI timed out — try again in a minute.';
         foreach ($models as $model) {
             try {
