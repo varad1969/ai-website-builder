@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Business;
 use App\Models\WebsiteSection;
 use App\Services\WebsiteGeneratorService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class BusinessController extends Controller
@@ -17,42 +19,55 @@ class BusinessController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $request->validate([
             'name' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'google_business_url' => 'nullable|url',
             'instagram' => 'nullable|url',
             'facebook' => 'nullable|url',
             'website' => 'nullable|url',
-            'files.*' => 'nullable|file|max:10240',
+            'files.*' => 'file|max:10240',
         ]);
 
-        $business = Business::create([
-            'name' => $data['name'],
-            'city' => $data['city'],
-            'slug' => Str::slug($data['name'] . '-' . $data['city']),
-            'google_business_url' => $data['google_business_url'] ?? null,
-            'social_links' => [
-                'instagram' => $data['instagram'] ?? null,
-                'facebook' => $data['facebook'] ?? null,
-                'website' => $data['website'] ?? null,
-            ],
-            'status' => 'draft',
-        ]);
+        $slug = Str::slug($request->name . '-' . $request->city);
+
+        if (Business::where('slug', $slug)->exists()) {
+            return back()->withInput()->with('error', 'This business is already registered — "' . $request->name . '" in ' . $request->city . ' already exists. Please use a different name or city.');
+        }
+
+        try {
+            $business = Business::create([
+                'name' => $request->name,
+                'city' => $request->city,
+                'slug' => $slug,
+                'google_business_url' => $request->google_business_url,
+                'social_links' => array_filter([
+                    'instagram' => $request->instagram,
+                    'facebook' => $request->facebook,
+                    'website' => $request->website,
+                ]),
+                'status' => 'draft',
+            ]);
+        } catch (QueryException $e) {
+            return back()->withInput()->with('error', 'This business is already registered — "' . $request->name . '" in ' . $request->city . ' already exists. Please use a different name or city.');
+        }
 
         if ($request->hasFile('files')) {
             foreach ($request->file('files') as $file) {
                 $path = $file->store('uploads/' . $business->id, 'public');
-                $type = str_ends_with(strtolower($file->getClientOriginalExtension()), 'pdf') ? 'pdf' : 'photo';
                 $business->sources()->create([
-                    'type' => $type, 'path' => $path, 'status' => 'ok',
+                    'type' => $file->getClientOriginalExtension() === 'pdf' ? 'pdf' : 'photo',
+                    'path' => $path,
+                    'status' => 'ok',
                 ]);
             }
         }
 
-        if (!empty($data['google_business_url'])) {
+        if ($request->google_business_url) {
             $business->sources()->create([
-                'type' => 'google', 'url' => $data['google_business_url'], 'status' => 'ok',
+                'type' => 'google',
+                'url' => $request->google_business_url,
+                'status' => 'ok',
             ]);
         }
 
@@ -64,14 +79,13 @@ class BusinessController extends Controller
         return view('businesses.show', compact('business'));
     }
 
-    public function generate(Business $business, WebsiteGeneratorService $generator)
+    public function generate(Business $business, WebsiteGeneratorService $service)
     {
-        $result = $generator->generate($business);
+        $result = $service->generate($business);
         if (isset($result['error'])) {
             return back()->with('error', $result['error']);
         }
-        return redirect('/businesses/' . $business->id . '/preview')
-            ->with('missing_facts', $result['missing_facts'] ?? []);
+        return redirect('/businesses/' . $business->id . '/preview')->with('missing_facts', $result['missing_facts'] ?? []);
     }
 
     public function preview(Business $business)
@@ -93,17 +107,18 @@ class BusinessController extends Controller
 
     public function updateSection(Request $request, Business $business, WebsiteSection $section)
     {
-        $data = $request->validate(['content' => 'required|string']);
-        $section->update([
-            'content' => json_decode($data['content'], true) ?? ['text' => $data['content']],
-            'version' => $section->version + 1,
-        ]);
+        $request->validate(['content' => 'required|string']);
+        $content = json_decode($request->content, true);
+        if (!$content) {
+            $content = ['text' => $request->content];
+        }
+        $section->update(['content' => $content, 'version' => $section->version + 1]);
         return redirect('/businesses/' . $business->id . '/preview');
     }
 
-    public function regenerateSection(Business $business, WebsiteSection $section, WebsiteGeneratorService $generator)
+    public function regenerateSection(Business $business, WebsiteSection $section, WebsiteGeneratorService $service)
     {
-        $result = $generator->regenerateSection($business, $section->section_type);
+        $result = $service->regenerateSection($business, $section->section_type);
         if (isset($result['error'])) {
             return back()->with('error', $result['error']);
         }
