@@ -36,7 +36,7 @@ class WebsiteGeneratorService
 
         $prompt = "You are building a website for a real business. Use ONLY the facts below. Never invent a phone number, price, address, or opening hours. If a fact is missing, leave it blank and list it in missing_facts. Return ONLY valid JSON, no other text.\n\nFACTS:\n{$facts}\n\nJSON format:\n{\"hero\": {\"heading\": \"\", \"subheading\": \"\"}, \"about\": \"\", \"services\": [{\"name\": \"\", \"description\": \"\"}], \"pricing\": [{\"item\": \"\", \"price\": \"\"}], \"contact\": {\"phone\": \"\", \"address\": \"\"}, \"missing_facts\": []}";
 
-        $models = ['gemini-3.8-flash'];
+        $models = ['gemini-2.0-flash', 'gemini-3.8-flash'];
         $lastError = 'Gemini timed out — try again in a minute.';
         foreach ($models as $model) {
             try {
@@ -96,7 +96,7 @@ class WebsiteGeneratorService
 
         $prompt = "Regenerate ONLY the '{$type}' section for this business. Use ONLY the facts below. Never invent a phone, price, address, or hours. Return ONLY valid JSON for that one section, no other text.\n\nFACTS:\n{$facts}\n\nIf type is hero return {\"heading\": \"\", \"subheading\": \"\"}. If about return {\"text\": \"\"}. If services return {\"items\": [{\"name\": \"\", \"description\": \"\"}]}. If pricing return {\"items\": [{\"item\": \"\", \"price\": \"\"}]}. If contact return {\"phone\": \"\", \"address\": \"\"}.";
 
-        $models = ['gemini-3.8-flash'];
+        $models = ['gemini-2.0-flash', 'gemini-3.8-flash'];
         $lastError = 'Gemini timed out — try again in a minute.';
         foreach ($models as $model) {
             try {
