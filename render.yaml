@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: ai-website-builder
+    env: docker
+    plan: free
+    healthCheckPath: /
